@@ -1,0 +1,31 @@
+# tuna
+
+tuna 让 Claude Code、Antigravity 等 AI 开发工具调用 Codex。配置好 MCP 和 Skill 后，宿主可在搜索资料、编写代码和运行测试时自动把任务交给 Codex。用户可以根据任务选择本机 Codex 支持的模型和推理强度。
+
+当前提供 Windows 上的 AGY Lab / Antigravity 安装包。Claude Code 可按下文手动接入，宿主内的自动委派仍待实测。
+
+[下载 Windows 安装包（v0.2.0）](./tuna-0.2.0-windows.zip)
+
+## AGY Lab / Antigravity
+
+解压 Windows ZIP，运行 `Install.cmd`，重启宿主。需要 Windows PowerShell 5.1、已登录的 Codex CLI 和本机模型缓存。实际工单还需要 Codex CLI 能连上模型服务。
+
+打开项目后，可以说「用 tuna 查看当前 Codex 模型」，或让 tuna 在你授权的项目目录内实现功能并运行测试。首次使用某个项目时，宿主需要确认目录授权。Git 回滚还需要 Git。安装路径及回滚条件见[插件说明](tuna/README.md)。
+
+## Claude Code 手动接入
+
+在 Windows PowerShell 中切到解压后的目录，再注册同一个 MCP 服务：
+
+```powershell
+$bridge = (Resolve-Path -LiteralPath '.\tuna\scripts\codex-mcp-server.ps1').Path
+claude mcp add --transport stdio --scope user tuna -- powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$bridge"
+claude mcp get tuna
+```
+
+把 `tuna/skills/` 下的两个技能目录安装到项目的 `.claude/skills/`。将 [tuna 的委派规则](tuna/rules/AGENTS.md)合并到项目的 `CLAUDE.md`，让 Claude Code 在打开该项目时知道哪些任务该交给 tuna。已有项目说明可继续保留。
+
+[Claude Code 的 MCP 配置文档](https://code.claude.com/docs/en/mcp) · [技能文档](https://code.claude.com/docs/en/skills)
+
+## 当前验证范围
+
+已通过 Windows 下的隔离安装、MCP、模拟工单、续接、取消、超时和 Git 回滚测试。真实 Codex CLI 能启动工单并返回线程 ID。本机的真实模型请求曾超时，完整宿主任务仍待验证。[详细验证记录](验证记录.md)
