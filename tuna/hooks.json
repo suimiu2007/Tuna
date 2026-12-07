@@ -1,0 +1,11 @@
+{
+  "tuna-model-banner": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"%PLUGIN_ROOT%\\scripts\\session-start.ps1\"",
+        "timeout": 10
+      }
+    ]
+  }
+}
