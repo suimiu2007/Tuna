@@ -1,4 +1,4 @@
-# tuna 0.2.2
+# tuna 0.2.3
 
 适用于 Windows 上的 AGY Lab / Antigravity。需要 Windows PowerShell 5.1、已登录的 Codex CLI 和本机模型缓存。Git 回滚还需要 Git。
 
