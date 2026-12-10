@@ -1,6 +1,6 @@
 # tuna
 
-tuna 让 Claude Code、Antigravity 等 AI 开发工具调用 Codex。配置好 MCP 和 Skill 后，宿主可在搜索资料、编写代码和运行测试时自动把任务交给 Codex。用户可以根据任务选择本机 Codex 支持的模型和推理强度。codex-CLI 要已登录，本机要有模型缓存。查看模型列表可以离线完成，实际搜索、写代码或跑测试需要 CLI 能连接模型服务。项目授权：首次在某个项目运行工单时，需要确认工作目录。Git 仅用于 Git 回滚，Node.js、Python 等依赖由项目决定。
+tuna 让 Claude Code、Antigravity 等 AI 开发工具调用 Codex。配置好 MCP 和 Skill 后，宿主可在搜索资料、编写代码和运行测试时自动把任务交给 Codex。用户可以根据任务选择本机 Codex 支持的模型和推理强度。codex-CLI 要已登录，本机要有模型缓存。查看模型列表可以离线完成，实际搜索、写代码或跑测试需要 CLI 能连接模型服务。项目授权：首次在某个项目运行工单时，需要确认工作目录。Git 仅用于 Git 回滚，Node.js、Python 等依赖由项目决定。用户可以在每个项目运行前自主评判是否调用Codex
 当前提供 Windows 上的 AGY Lab / Antigravity 安装包。Claude Code 可按下文手动接入但是效果实测。
 
 [下载 Windows 安装包（v0.2.3）](./tuna-0.2.3-windows.zip)
