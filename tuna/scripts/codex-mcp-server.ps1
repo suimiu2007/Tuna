@@ -20,6 +20,10 @@ $inputFilesParam = @{
 }
 $idParam = @{ type = 'string'; pattern = '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$' }
 $boolParam = @{ type = 'boolean' }
+$approvalParam = @{
+    type = 'boolean'
+    description = 'Set true only after the user explicitly approves Codex for the current activation of tuna.'
+}
 $timeoutParam = @{ type = 'integer'; minimum = 1; maximum = 3600 }
 $definitions = [ordered]@{}
 function Define-Tool($Name, $Description, $Properties, [string[]]$Required = @()) {
@@ -31,21 +35,25 @@ function Define-Tool($Name, $Description, $Properties, [string[]]$Required = @()
 Define-Tool run 'Start an asynchronous Codex task in an approved workspace.' @{
     task_type = @{ type = 'string'; enum = @('code_write','project_exec','research_scrape','review') }
     workdir = $stringParam; work_order = $stringParam; input_files = $inputFilesParam; enable_search = $boolParam; network = $boolParam
+    codex_approved = $approvalParam
     sandbox = @{ type = 'string'; enum = @('read-only','workspace-write') }; timeout_sec = $timeoutParam
 } @('task_type','workdir','work_order')
 Define-Tool resume 'Continue the latest turn of a Codex thread. Each thread has three discussion rounds.' @{
     thread_id = $idParam; architect_guidance = $stringParam; input_files = $inputFilesParam; timeout_sec = $timeoutParam
+    codex_approved = $approvalParam
 } @('thread_id','architect_guidance')
 Define-Tool status 'Read the job status or wait up to 50 seconds for completion.' @{
     job_id = $idParam; wait_sec = @{type = 'integer'; minimum = 0; maximum = 50}
 } @('job_id')
 Define-Tool cancel 'Request cancellation and terminate the running Codex process tree.' @{ job_id = $idParam } @('job_id')
-Define-Tool list_models 'Read the locally cached Codex models and the active selection.' @{}
+Define-Tool list_models 'After user approval, read the locally cached Codex models and the active selection.' @{
+    codex_approved = $approvalParam
+}
 Define-Tool list_plugins 'List enabled local Antigravity plugins for the user to choose from.' @{
     workdir = $stringParam
 }
 Define-Tool set_model 'Save the model and reasoning effort chosen by the user.' @{
-    model = $stringParam; reasoning_effort = $stringParam
+    model = $stringParam; reasoning_effort = $stringParam; codex_approved = $approvalParam
 } @('model')
 Define-Tool allow_workdir 'Add a workspace after the user explicitly approves it.' @{
     path = $stringParam; confirmed = $boolParam
@@ -284,6 +292,9 @@ function Wrap-Untrusted([string]$Value) {
 
 . (Join-Path $PSScriptRoot 'rollback.ps1')
 function Invoke-Tool($Name, $Arguments) {
+    if ($Name -in @('run','resume','list_models','set_model') -and $Arguments.codex_approved -ne $true) {
+        throw 'CODEX_APPROVAL_REQUIRED: Ask the user whether to call Codex before offering models or running a job. If declined, continue normally in Antigravity.'
+    }
     switch ($Name) {
         run { Start-Job $Arguments $false }
         resume { Start-Job $Arguments $true }

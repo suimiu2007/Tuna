@@ -1,10 +1,10 @@
 {
   "name": "tuna",
   "displayName": "tuna",
-  "version": "0.2.3",
-  "description": "Lets users choose an enabled Antigravity plugin before work begins. When tuna is selected, it delegates coding and research to Codex. Antigravity handles Word and PowerPoint work directly.",
+  "version": "0.2.4",
+  "description": "Asks the user to approve each activation of Codex before choosing a model. Antigravity continues directly when the user declines and handles Word and PowerPoint work.",
   "suggestedPrompts": [
-    "列出当前会话可用的插件，让我选择",
+    "启用 tuna，先询问是否允许调用 Codex",
     "切换当前 Codex 使用的模型和推理深度",
     "查看当前 tuna 状态与默认配置",
     "让 Codex 在当前项目中实现一个新功能并完成测试"

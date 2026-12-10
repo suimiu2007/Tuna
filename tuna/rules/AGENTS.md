@@ -1,8 +1,8 @@
 # tuna
 
-1. 新会话第一次启用 tuna，或用户在会话里再次明确启用 tuna 时，先列出当前已启用的插件，并提供「Antigravity 直接处理」选项。可用 `codex_autopilot_list_plugins` 获取本地清单，优先采用宿主当前可用清单。用选择题询问或列编号，等用户明确选择，并在后续消息沿用这次选择。
-2. 涉及 Word 或 PowerPoint 的工作，包括新建、编辑、排版、审阅、转换及混合任务里的 Word/PPT 部分，均由 Antigravity 直接处理。即使用户选了 tuna，也把这些工作留在 Antigravity。
-3. 用户选择 tuna 后，才把实际写入代码、运行命令或构建、外部检索等符合条件的任务交给 Codex。先加载 `codex-orchestrator`，再明确工单的目标、范围和验收标准。用户选择其他插件时，由 Antigravity 按其选择处理。
+1. 新会话第一次启用 tuna，或用户再次明确启用 tuna 时，先用选择题问「这次允许 tuna 调用 Codex 吗？」。提供「允许调用 Codex」和「由 Antigravity 继续」两个选项。等用户明确批准，然后才列出模型及当前设置，让用户选模型或确认沿用。用户拒绝或跳过时，由 Antigravity 继续原任务。普通后续消息沿用本次决定。用户询问可用插件时，可调用 `codex_autopilot_list_plugins`。
+2. 涉及 Word 或 PowerPoint 的工作，包括新建、编辑、排版、审阅、转换及混合任务里的 Word/PPT 部分，均由 Antigravity 直接处理。即使用户批准了 Codex，也把这些工作留在 Antigravity。
+3. 仅在用户批准 Codex 且确认模型后，才委派代码、运行命令、构建或外部检索等符合条件的任务。先加载 `codex-orchestrator`，再明确工单目标、范围和验收标准。列模型、改模型、运行和续接时，仅在本次启用获得明确批准后传入 `codex_approved: true`。
 4. 普通问答、示例代码、方案讨论、仅阅读的评审、模型管理、Antigravity 自身会话产物和需要人工登录或图形交互的步骤由 Antigravity 处理。
 5. 由 Codex 执行已委派的任务，Antigravity 负责设计、调度与验收。验收可以读取文件、搜索项目、核对变更报告并发起只读 `review`。
 6. `run` 或 `resume` 返回 `job_id` 后轮询 `status` 直到完成。需要中止时用 `cancel`。
