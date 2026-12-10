@@ -2,9 +2,12 @@
 param([string]$PluginParent)
 $ErrorActionPreference = 'Stop'
 if (!$PluginParent) {
+    $antigravityData = Join-Path $env:USERPROFILE '.gemini\antigravity'
     $agyConfig = Join-Path $env:APPDATA 'AGY Lab\gemini\config'
-    if ([IO.Directory]::Exists($agyConfig)) { $PluginParent = Join-Path $agyConfig 'plugins' }
-    else { $PluginParent = Join-Path $env:USERPROFILE '.gemini\config\plugins' }
+    $PluginParent = Join-Path $env:USERPROFILE '.gemini\config\plugins'
+    if (![IO.Directory]::Exists($antigravityData) -and [IO.Directory]::Exists($agyConfig)) {
+        $PluginParent = Join-Path $agyConfig 'plugins'
+    }
 }
 $source = Join-Path $PSScriptRoot 'tuna'
 $manifest = Get-Content -LiteralPath (Join-Path $source 'plugin.json') -Raw -Encoding UTF8 | ConvertFrom-Json

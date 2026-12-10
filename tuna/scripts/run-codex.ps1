@@ -24,6 +24,8 @@ try {
     $resultPath = Join-Path $JobDir 'last_message.json'
     $schemaPath = Join-Path $PSScriptRoot 'codex-result.schema.json'
     $workdir = Get-SafeWorkdir $req.workdir
+    Assert-CodexTask '' $req.input_files
+    $null = Resolve-JobInputFiles $workdir $req.input_files
     if (![IO.File]::Exists($cancelPath) -and [datetime]::UtcNow -lt $deadline) {
         $before = Get-WorkspaceSnapshot $workdir $archivePath $req.git_exe
         Write-Json $beforePath $before

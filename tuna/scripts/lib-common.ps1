@@ -91,6 +91,35 @@ function Get-SafeWorkdir([string]$Path, [switch]$AllowNew) {
     }
     throw 'WORKDIR_NOT_ALLOWED: ask the user to approve this directory first.'
 }
+function Assert-CodexTask([string]$WorkOrder, [string[]]$InputFiles) {
+    $officeExtension = '(?i)\.(?:doc[xmb]?|dot[xm]?|rtf|ppt[xm]?|pps[xm]?|pot[xm]?)(?![a-z0-9_])'
+    $officeTerms = '(?i)(?<![a-z0-9_])(?:ppt|power\s*point|microsoft\s+word|word\s+(?:document|file|template))(?![a-z0-9_])|\u5e7b\u706f\u7247|\u6f14\u793a\u6587\u7a3f|\u6f14\u793a\u7a3f|\u5fae\u8f6f\u6587\u6863'
+    if ($WorkOrder -match $officeExtension -or $WorkOrder -match $officeTerms -or
+        $WorkOrder -cmatch '(?<![a-zA-Z0-9_])(?:Word|WORD)(?![a-zA-Z0-9_])' -or
+        ($InputFiles -match $officeExtension)) {
+        throw 'HOST_OFFICE_TASK: Antigravity must handle Word and PowerPoint work directly.'
+    }
+}
+function Resolve-JobInputFiles([string]$Workdir, [string[]]$Paths) {
+    foreach ($reference in $Paths) {
+        if ([string]::IsNullOrWhiteSpace($reference) -or $reference -match '^[\\/]|[:*?"<>|~\x00-\x1f]' -or
+            ($reference -split '[\\/]' | Where-Object { $_ -match '^\.\.?$|[ .]$|^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)' })) {
+            throw 'INVALID_INPUT_FILE: supply a project-relative file path without parent segments or device names.'
+        }
+        try {
+            $full = [IO.Path]::GetFullPath((Join-Path $Workdir $reference))
+            if (!(Test-InPath $full $Workdir)) { throw 'The file is outside the project.' }
+            Assert-PlainPath $full
+            $stream = [IO.File]::Open($full, 'Open', 'Read', 'ReadWrite')
+        } catch {
+            throw "INVALID_INPUT_FILE: '$reference' must be a readable file inside the project without symbolic links or junctions."
+        }
+        try {
+            if (!$stream.Length) { throw "INVALID_INPUT_FILE: '$reference' is empty." }
+        } finally { $stream.Dispose() }
+        $full.Substring($Workdir.Length + 1).Replace('\','/')
+    }
+}
 function Get-Models {
     $cache = Read-Json (Join-Path $script:CodexHome 'models_cache.json')
     foreach ($model in $cache.models) {

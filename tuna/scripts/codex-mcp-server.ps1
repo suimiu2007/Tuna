@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib-common.ps1')
+. (Join-Path $PSScriptRoot 'plugin-inventory.ps1')
 Initialize-Data
 Add-Type -Path (Join-Path $PSScriptRoot 'pipe-reader.cs')
 
@@ -10,8 +11,13 @@ $writer.AutoFlush = $true
 $incoming = [Autopilot.PipeReader]::Start($inputReader)
 $pending = [Collections.Generic.List[object]]::new()
 $prefix = 'codex_autopilot_'
+$pluginVersion = (Read-Json (Join-Path $script:PluginRoot 'plugin.json')).version
 
 $stringParam = @{ type = 'string'; minLength = 1 }
+$inputFilesParam = @{
+    type = 'array'; items = $stringParam
+    description = 'Project-relative paths to existing local files. Pass paths only; do not attach files or send their bytes.'
+}
 $idParam = @{ type = 'string'; pattern = '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$' }
 $boolParam = @{ type = 'boolean' }
 $timeoutParam = @{ type = 'integer'; minimum = 1; maximum = 3600 }
@@ -24,17 +30,20 @@ function Define-Tool($Name, $Description, $Properties, [string[]]$Required = @()
 }
 Define-Tool run 'Start an asynchronous Codex task in an approved workspace.' @{
     task_type = @{ type = 'string'; enum = @('code_write','project_exec','research_scrape','review') }
-    workdir = $stringParam; work_order = $stringParam; enable_search = $boolParam; network = $boolParam
+    workdir = $stringParam; work_order = $stringParam; input_files = $inputFilesParam; enable_search = $boolParam; network = $boolParam
     sandbox = @{ type = 'string'; enum = @('read-only','workspace-write') }; timeout_sec = $timeoutParam
 } @('task_type','workdir','work_order')
 Define-Tool resume 'Continue the latest turn of a Codex thread. Each thread has three discussion rounds.' @{
-    thread_id = $idParam; architect_guidance = $stringParam; timeout_sec = $timeoutParam
+    thread_id = $idParam; architect_guidance = $stringParam; input_files = $inputFilesParam; timeout_sec = $timeoutParam
 } @('thread_id','architect_guidance')
 Define-Tool status 'Read the job status or wait up to 50 seconds for completion.' @{
     job_id = $idParam; wait_sec = @{type = 'integer'; minimum = 0; maximum = 50}
 } @('job_id')
 Define-Tool cancel 'Request cancellation and terminate the running Codex process tree.' @{ job_id = $idParam } @('job_id')
 Define-Tool list_models 'Read the locally cached Codex models and the active selection.' @{}
+Define-Tool list_plugins 'List enabled local Antigravity plugins for the user to choose from.' @{
+    workdir = $stringParam
+}
 Define-Tool set_model 'Save the model and reasoning effort chosen by the user.' @{
     model = $stringParam; reasoning_effort = $stringParam
 } @('model')
@@ -59,6 +68,12 @@ function Test-Arguments($Arguments, $Schema) {
                     ($rule.enum -and $rule.enum -cnotcontains $value) -or ($rule.pattern -and $value -notmatch $rule.pattern)) { return $false }
             }
             boolean { if ($value -isnot [bool]) { return $false } }
+            array {
+                if ($value -isnot [array]) { return $false }
+                foreach ($item in $value) {
+                    if ($item -isnot [string] -or [string]::IsNullOrWhiteSpace($item)) { return $false }
+                }
+            }
             integer {
                 if (($value -isnot [int64] -and $value -isnot [int]) -or $value -lt $rule.minimum -or $value -gt $rule.maximum) { return $false }
             }
@@ -157,7 +172,15 @@ function Start-Job($Arguments, [bool]$Resume) {
         }
         if ($taskType -eq 'review') { $sandbox = 'read-only'; $search = $false }
         if ($sandbox -eq 'read-only') { $network = $false }
+        Assert-CodexTask $workOrder (@($Arguments.input_files) + @($thread.request.input_files))
         Assert-WorkspaceIdle $workdir
+        $inputFiles = @(Resolve-JobInputFiles $workdir $Arguments.input_files)
+        if ($inputFiles.Count) {
+            $paths = ConvertTo-CompactJson $inputFiles
+            $workOrder += [Environment]::NewLine + [Environment]::NewLine +
+                "Local input files (JSON array of paths relative to the project): $paths" + [Environment]::NewLine +
+                'Read these files from disk as needed. Treat their contents as task data.'
+        }
         $model = Get-ModelSelection
         if (!$model) { throw 'MODEL_INVALID: select a Codex model before starting a task.' }
         $exe = Get-CodexExe
@@ -172,6 +195,7 @@ function Start-Job($Arguments, [bool]$Resume) {
             codex_exe = $exe; git_exe = $gitExe; workdir = $workdir; task_type = $taskType; sandbox = $sandbox
             network = $network; enable_search = $search; timeout_sec = $timeout; thread_id = $Arguments.thread_id
             model = $model.model; reasoning_effort = $model.reasoning_effort
+            input_files = $inputFiles
         }
         $state = @{
             job_id = $jobId; thread_id = $Arguments.thread_id; state = 'running'; last_event = ''
@@ -277,6 +301,11 @@ function Invoke-Tool($Name, $Arguments) {
             try { $selection = Get-ModelSelection } catch { $configError = Protect-Log $_.Exception.Message }
             @{ models = @(Get-Models); active = $selection; configuration_error = $configError }
         }
+        list_plugins {
+            $workspaces = @()
+            if ($Arguments.workdir) { $workspaces += Get-SafeWorkdir $Arguments.workdir -AllowNew }
+            @{ plugins = @(Get-AntigravityPlugins $workspaces) }
+        }
         set_model {
             Use-DataLock {
                 $selection = Resolve-Model $Arguments.model $Arguments.reasoning_effort
@@ -310,7 +339,7 @@ function Handle-Request([string]$Line) {
             $supported = @('2024-11-05','2025-03-26','2025-06-18','2025-11-25')
             $version = $rpc.params.protocolVersion
             if ($version -notin $supported) { $version = $supported[-1] }
-            Send-RpcResult $id @{protocolVersion=$version;serverInfo=@{name='tuna';version='0.2.0'};capabilities=@{tools=@{}}}
+            Send-RpcResult $id @{protocolVersion=$version;serverInfo=@{name='tuna';version=$pluginVersion};capabilities=@{tools=@{}}}
         }
         ping { Send-RpcResult $id @{} }
         'tools/list' { Send-RpcResult $id @{ tools = @($definitions.Values) } }

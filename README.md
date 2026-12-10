@@ -3,13 +3,17 @@
 tuna 让 Claude Code、Antigravity 等 AI 开发工具调用 Codex。配置好 MCP 和 Skill 后，宿主可在搜索资料、编写代码和运行测试时自动把任务交给 Codex。用户可以根据任务选择本机 Codex 支持的模型和推理强度。codex-CLI 要已登录，本机要有模型缓存。查看模型列表可以离线完成，实际搜索、写代码或跑测试需要 CLI 能连接模型服务。项目授权：首次在某个项目运行工单时，需要确认工作目录。Git 仅用于 Git 回滚，Node.js、Python 等依赖由项目决定。
 当前提供 Windows 上的 AGY Lab / Antigravity 安装包。Claude Code 可按下文手动接入但是效果实测。
 
-[下载 Windows 安装包（v0.2.0）](./tuna-0.2.0-windows.zip)
+[下载 Windows 安装包（v0.2.2）](./tuna-0.2.2-windows.zip)
 
 ## AGY Lab / Antigravity
 
 解压 Windows ZIP，运行 `Install.cmd`，重启宿主。需要 Windows PowerShell 5.1、已登录的 Codex CLI 和本机模型缓存。实际工单还需要 Codex CLI 能连上模型服务。
 
 打开项目后，可以说「用 tuna 查看当前 Codex 模型」，或让 tuna 在你授权的项目目录内实现功能并运行测试。首次使用某个项目时，宿主需要确认目录授权。Git 回滚还需要 Git。安装路径及回滚条件见[插件说明](tuna/README.md)。
+
+在启用了 tuna 的 Antigravity 新会话里，首条消息后会询问要使用哪一个已启用的插件，也可以选择「Antigravity 直接处理」。会话里的普通后续消息沿用你的选择。Word 和 PowerPoint 的制作、编辑、排版、审阅及转换由 Antigravity 直接完成。
+
+Antigravity 如果返回 `HTTP 400 INVALID_MEDIA`，在新会话中打开存放文件的本地项目，发送纯文字工单和文件名。非 Office 的 Codex 工单可以通过 `input_files` 提供项目内相对路径。
 
 ## Claude Code 手动接入
 
